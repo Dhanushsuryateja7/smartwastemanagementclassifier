@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoSort AI | Sustainable Waste Intelligence</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+    <script src="{{ url_for('static', filename='js/three-bg.js') }}" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+</head>
+<body>
+    <!-- Premium Animated Background -->
+    <div class="bg-container">
+        <canvas id="three-bg-canvas"></canvas>
+    </div>
+
+    <div class="layout">
+        <!-- Navigation -->
+        <nav class="container" style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 0; width: 100%;">
+            <div class="logo">
+                <i class="fas fa-leaf"></i> EcoSort AI
+            </div>
+            <div class="nav-links">
+                {% if role == 'municipal' %}
+                    <a href="#municipal-alerts">Alerts <span id="nav-alert-count" style="background:#ef4444; color:#fff; border-radius:999px; padding:0.1rem 0.45rem; font-size:0.75rem; margin-left:0.25rem; display:none;">0</span></a>
+                    <a href="#dashboard">Operations Analytics</a>
+                    <a href="#employee-admin-panel">Workers</a>
+                {% else %}
+                    <a href="#classifier">Scanner</a>
+                    <a href="#dashboard">Analytics</a>
+                    {% if user %}
+                        <a href="#municipal-alerts">My Reports</a>
+                    {% endif %}
+                    <a href="/about">About</a>
+                {% endif %}
+                {% if user %}
+                    <span style="color: var(--primary-dark); font-weight: 700; margin: 0 0.5rem;">
+                        <i class="fas {% if role == 'municipal' %}fa-city{% else %}fa-user-circle{% endif %}"></i>
+                        {{ user }}{% if role == 'municipal' and employee_id %} ({{ employee_id }}){% endif %}
+                    </span>
+                    {% if role == 'citizen' %}
+                        <span id="nav-trust-score" title="Account Trust Score" style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(16,185,129,0.16); color: #34d399; font-weight: 700;">
+                            <i class="fas fa-shield-check"></i> Trust: {{ trust_score }}
+                        </span>
+                    {% elif biometric_bound %}
+                        <span title="Bound to Registered Device" style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(0,240,255,0.14); color: var(--primary); font-weight: 700;">
+                            <i class="fas fa-mobile-screen-button"></i> Device Bound
+                        </span>
+                    {% endif %}
+                    <button type="button" id="nav-biometric-btn" class="btn btn-outline" style="display: none; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                        <i class="fas fa-fingerprint"></i> Enable Biometrics
+                    </button>
+                    <a href="/logout" class="btn-nav" style="background: var(--secondary);">Logout</a>
+                {% else %}
+                    <a href="#" class="btn-nav" id="show-login">Portal Login</a>
+                {% endif %}
+            </div>
+        </nav>
+
+        {% if role != 'municipal' %}
+        <!-- Hero Section (Citizens & Visitors) -->
+        <section id="hero" class="hero container animate-up">
+            <div class="hero-content">
+                <div class="category-badge" style="margin-bottom: 1rem;"><i class="fas fa-microchip"></i> AI-Powered Sustainability</div>
+                <h1>Waste Intelligence <br><span style="background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">for a Circular Economy.</span></h1>
+                <p style="max-width: 520px;">Deploy enterprise-grade waste classification to your facility. EcoSort AI uses deep learning to identify, sort, and provide actionable recycling intelligence in milliseconds.</p>
+                <div style="display: flex; gap: 1rem; margin-top: 2.5rem; flex-wrap: wrap;">
+                    <a href="#classifier" class="btn btn-primary"><i class="fas fa-recycle"></i> Start Scanning</a>
+                    <a href="#dashboard" class="btn btn-outline"><i class="fas fa-chart-line"></i> View Analytics</a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div id="globe-3d"></div>
+            </div>
+        </section>
+
+        <!-- Waste Guide Section -->
+        <section id="guide" class="section">
+            <div class="container animate-up">
+                <div style="margin-bottom: 3rem; text-align: center;">
+                    <h2>Common Waste Architectures</h2>
+                    <p class="text-muted">Understanding the core materials that power our circular economy.</p>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 2rem;">
+                    <!-- Card: Plastic -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <picture>
+                            <source srcset="{{ url_for('static', filename='images/plastic_waste.webp') }}" type="image/webp">
+                            <img src="{{ url_for('static', filename='images/plastic_waste.png') }}" alt="Plastics" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        </picture>
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: var(--primary); margin-bottom: 0.5rem;"><i class="fas fa-bottle-water"></i> Plastic</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Flexible, durable, and highly pervasive. It takes hundreds of years to degrade naturally, making aggressive AI-powered recycling strategies essential to prevent micro-pollution.</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Card: Paper -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <picture>
+                            <source srcset="{{ url_for('static', filename='images/paper_waste.webp') }}" type="image/webp">
+                            <img src="{{ url_for('static', filename='images/paper_waste.png') }}" alt="Paper" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        </picture>
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: var(--secondary); margin-bottom: 0.5rem;"><i class="fas fa-box-open"></i> Paper & Cardboard</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Made from crushed wood pulp and cellulose. Highly recyclable, but oil contamination renders it unusable. Segregation at the source ensures clean bales for paper mills.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card: Metal -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <picture>
+                            <source srcset="{{ url_for('static', filename='images/metal_waste.webp') }}" type="image/webp">
+                            <img src="{{ url_for('static', filename='images/metal_waste.png') }}" alt="Metal" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        </picture>
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: #be185d; margin-bottom: 0.5rem;"><i class="fas fa-hammer"></i> Metal & Alloys</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Aluminum and steel cans are infinitely recyclable without loss of quality. Reclaiming scrap metal saves up to 95% of the energy needed compared to raw ore mining.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card: Organic -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <picture>
+                            <source srcset="{{ url_for('static', filename='images/organic_waste.webp') }}" type="image/webp">
+                            <img src="{{ url_for('static', filename='images/organic_waste.png') }}" alt="Organic" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        </picture>
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: #f59e0b; margin-bottom: 0.5rem;"><i class="fas fa-apple-whole"></i> Organic Waste</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Biologically degradable materials like food scraps and yard trimmings. When composted, it sequesters carbon and replenishes soil; thrown in landfills, it creates toxic methane gas.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card: Wood -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <img src="{{ url_for('static', filename='images/wood_waste.webp') }}" alt="Wood &amp; Timber" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: #d97706; margin-bottom: 0.5rem;"><i class="fas fa-tree"></i> Wood & Timber</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Untreated pallets, lumber, and scrap timber can be chipped into mulch, biomass fuel, or particleboard—keeping bulky wood out of landfills.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card: Cardboard -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <img src="{{ url_for('static', filename='images/cardboard_waste.webp') }}" alt="Cardboard" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: #eab308; margin-bottom: 0.5rem;"><i class="fas fa-box"></i> Cardboard</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Corrugated shipping boxes and cartons. Flattening clean, dry cardboard maximizes baling efficiency and feeds closed-loop packaging mills.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card: Glass -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <img src="{{ url_for('static', filename='images/glass_waste.webp') }}" alt="Glass" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: #38bdf8; margin-bottom: 0.5rem;"><i class="fas fa-wine-bottle"></i> Glass</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Bottles and jars are 100% endlessly recyclable with zero degradation. Keeping ceramics out preserves cullet quality and lowers furnace energy.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card: E-Waste -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <img src="{{ url_for('static', filename='images/ewaste_waste.webp') }}" alt="E-Waste" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: #a855f7; margin-bottom: 0.5rem;"><i class="fas fa-microchip"></i> E-Waste</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Phones, laptops, keyboards, batteries, and appliances contain valuable copper and rare earths alongside hazardous metals requiring specialized recovery.</p>
+                        </div>
+                    </div>
+
+                    <!-- Card: Textile -->
+                    <div class="dashboard-card" style="overflow: hidden; padding: 0;">
+                        <img src="{{ url_for('static', filename='images/textile_waste.webp') }}" alt="Textile &amp; Fabric" loading="lazy" decoding="async" style="width: 100%; height: 200px; object-fit: cover;">
+                        <div style="padding: 1.5rem;">
+                            <h3 style="color: #f472b6; margin-bottom: 0.5rem;"><i class="fas fa-shirt"></i> Textile & Fabric</h3>
+                            <p class="text-muted" style="font-size: 0.95rem; line-height: 1.5;">Clean garments, footwear, and fabrics can be donated or shredded into industrial insulation and recycled fibers, cutting water and dye waste.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Classifier / Municipal Dispatch Section -->
+        <section id="classifier" class="section bg-white" {% if role == 'municipal' %}style="padding-top: 2rem; padding-bottom: 3rem;"{% endif %}>
+            <div class="container">
+                {% if role == 'municipal' %}
+                <div style="margin-bottom: 1.75rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+                    <div>
+                        <div class="category-badge" style="margin-bottom: 0.6rem; background: rgba(16,185,129,0.16); color: #34d399;"><i class="fas fa-city"></i> Municipal Operations Portal</div>
+                        <h1 style="font-size: 2.1rem; line-height: 1.2;">Sanitation Dispatch &amp; Cleanup Verification</h1>
+                        <p class="text-muted" style="margin-top: 0.35rem;">24h SLA escalation monitoring, 15m merged citizen reports, and 20m geofenced live "After" proof.</p>
+                    </div>
+                </div>
+                {% else %}
+                <div class="dashboard-card animate-up">
+                    <div class="result-header">
+                        <div>
+                            <h2>Real-time Waste Classifier</h2>
+                            <p class="text-muted">Upload or capture an image to identify the material and get disposal guidance.</p>
+                        </div>
+                        <div id="res-badge" class="category-badge" style="display: none;">Processed</div>
+                    </div>
+
+                    <main class="upload-area">
+                        {% if user %}
+                        <div id="drop-zone" class="upload-zone">
+                            <i class="fas fa-cloud-upload-alt" style="font-size: 2.5rem; color: var(--primary); margin-bottom: 1.5rem;"></i>
+                            <h3>Drop waste image here</h3>
+                            <p class="text-muted">or click to browse files (JPG, PNG)</p>
+                            <input type="file" id="file-input" hidden accept="image/*">
+                        </div>
+                        {% else %}
+                        <div class="upload-zone" style="background: rgba(0,0,0,0.02); border-style: solid; opacity: 0.8; cursor: pointer;" onclick="document.getElementById('login-modal').style.display='flex';">
+                            <i class="fas fa-lock" style="font-size: 2.5rem; color: var(--text-muted); margin-bottom: 1.5rem;"></i>
+                            <h3>Authentication Required</h3>
+                            <p class="text-muted">Please sign in or create an account to activate the AI scanner</p>
+                        </div>
+                        {% endif %}
+
+                        <div style="display: flex; gap: 1rem; margin-top: 1.5rem; justify-content: center;">
+                            {% if user %}
+                            <button class="btn btn-primary" id="upload-btn">
+                                <i class="fas fa-file-upload"></i> Upload Image
+                            </button>
+                            <button class="btn btn-outline" id="camera-btn">
+                                <i class="fas fa-camera"></i> Capture Live
+                            </button>
+                            {% else %}
+                            <div style="text-align: center; color: var(--text-muted); font-weight: 500; font-size: 1.1rem;">
+                                <i class="fas fa-lock" style="margin-right: 0.5rem; color: var(--primary);"></i>
+                                Please <a href="#" onclick="document.getElementById('login-modal').style.display='flex'; return false;" style="color: var(--primary); text-decoration: underline;">log in or sign up</a> to use the scanner.
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div id="loading" style="display: none; margin-top: 2rem; text-align: center;">
+                            <i class="fas fa-circle-notch fa-spin" style="color: var(--primary); font-size: 1.5rem;"></i>
+                            <p style="margin-top: 0.5rem;">AI Analyst is processing...</p>
+                        </div>
+
+                        <div id="result-section" class="result-section">
+                            <div style="display: grid; grid-template-columns: 300px 1fr; gap: 2.5rem;">
+                                <div class="image-preview">
+                                    <img id="preview-img" style="width: 100%; border-radius: 16px; border: 1px solid var(--border);" src="" alt="Capture">
+                                </div>
+                                <div class="info-box">
+                                    <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem;">
+                                        <h3 id="res-category" style="font-size: 1.75rem; color: var(--text);">Material Name</h3>
+                                        <span id="res-confidence" style="font-weight: 700; color: var(--primary);">0%</span>
+                                    </div>
+                                    <div class="confidence-meter">
+                                        <div id="confidence-fill" class="confidence-progress"></div>
+                                    </div>
+
+                                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-top: 2rem;">
+                                        <div>
+                                            <h4 style="font-size: 0.9rem; color: var(--primary-dark); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px;">Recycling Method</h4>
+                                            <p id="res-method" class="text-muted" style="font-size: 0.95rem; line-height: 1.5;"></p>
+                                        </div>
+                                        <div>
+                                            <h4 style="font-size: 0.9rem; color: var(--secondary); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px;">Disposal Tip</h4>
+                                            <p id="res-tip" class="text-muted" style="font-size: 0.95rem; line-height: 1.5;"></p>
+                                        </div>
+                                        <div>
+                                            <h4 style="font-size: 0.9rem; color: #10b981; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px;">Environmental Impact</h4>
+                                            <p id="res-impact" class="text-muted" style="font-size: 0.95rem; line-height: 1.5;"></p>
+                                        </div>
+                                    </div>
+
+                                    {% if user and role != 'municipal' %}
+                                    <div id="report-municipal-box" style="margin-top: 1.75rem; padding: 1.15rem 1.25rem; border-radius: 14px; border: 1px solid rgba(245,158,11,0.35); background: rgba(245,158,11,0.08);">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+                                            <div style="color: #fbbf24; font-weight: 700; font-size: 0.95rem;">
+                                                <i class="fas fa-bullhorn"></i> Report Road / Public Waste (Live Camera + Auto-GPS)
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                                <span id="gps-status-pill" style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(0,240,255,0.12); color: var(--primary);">
+                                                    <i class="fas fa-location-crosshairs"></i> Detecting GPS...
+                                                </span>
+                                                <button type="button" id="refresh-gps-btn" title="Refresh GPS" style="background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 6px; padding: 0.18rem 0.45rem; font-size: 0.75rem; cursor: pointer;">
+                                                    <i class="fas fa-sync-alt"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div id="live-camera-required-note" style="display: none; margin-bottom: 0.75rem; font-size: 0.82rem; color: #cbd5e1;">
+                                            <i class="fas fa-info-circle" style="color: var(--primary);"></i> Uploaded photo will be checked by the AI spam/blur gate. Use <strong>Capture Live</strong> for GPS-verified live capture.
+                                        </div>
+                                        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+                                            <input type="text" id="alert-location" class="form-control" placeholder="Enter Road / Street / Landmark" style="flex: 1 1 200px; padding: 0.6rem 0.85rem; font-size: 0.9rem;">
+                                            <input type="text" id="alert-note" class="form-control" placeholder="Optional note (e.g. overflowing heap)" style="flex: 1 1 180px; padding: 0.6rem 0.85rem; font-size: 0.9rem;">
+                                            <button type="button" id="send-alert-btn" class="btn btn-primary" style="padding: 0.65rem 1.1rem; font-size: 0.9rem; white-space: nowrap;">
+                                                <i class="fas fa-paper-plane"></i> Notify Municipal Corp
+                                            </button>
+                                        </div>
+                                        <label style="display: inline-flex; align-items: center; gap: 0.45rem; margin-top: 0.65rem; font-size: 0.82rem; color: var(--text-muted); cursor: pointer;">
+                                            <input type="checkbox" id="alert-critical-zone"> Near hospital, school, or blocking traffic (High Priority)
+                                        </label>
+                                        <p id="alert-feedback" style="display: none; margin-top: 0.6rem; font-size: 0.85rem;"></p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+                {% endif %}
+
+                {% if user %}
+                <div id="municipal-alerts" class="dashboard-card animate-up" style="margin-top: 2rem;" data-role="{{ role }}">
+                    <div class="result-header" style="margin-bottom: 1.25rem;">
+                        <div>
+                            <h3 style="font-size: 1.4rem;">
+                                <i class="fas {% if role == 'municipal' %}fa-truck-ramp-box{% else %}fa-bell{% endif %}" style="color: var(--primary); margin-right: 0.5rem;"></i>
+                                {% if role == 'municipal' %}Municipal Corporation — Waste Alert Inbox{% else %}My Municipal Waste Alerts{% endif %}
+                            </h3>
+                            <p class="text-muted" style="font-size: 0.92rem; margin-top: 0.25rem;">
+                                {% if role == 'municipal' %}Incoming road &amp; public waste notifications from citizens. Collect the waste and mark tasks completed.{% else %}Live status of road &amp; public waste reports you submitted to the Municipal Corporation.{% endif %}
+                            </p>
+                        </div>
+                        <div style="display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap;">
+                            {% if role == 'municipal' %}
+                            <span id="alerts-escalated-pill" class="category-badge" style="background: rgba(239,68,68,0.2); color: #f87171; display: none;">Overdue: 0</span>
+                            {% endif %}
+                            <span id="alerts-pending-pill" class="category-badge" style="background: rgba(245,158,11,0.18); color: #fbbf24;">Pending: 0</span>
+                            <span id="alerts-completed-pill" class="category-badge" style="background: rgba(16,185,129,0.18); color: #34d399;">Completed: 0</span>
+                            {% if role == 'municipal' %}
+                            <div style="display: flex; gap: 0.35rem; margin-left: 0.5rem;">
+                                <button type="button" class="btn btn-outline alert-filter-btn active" data-filter="All" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">All</button>
+                                <button type="button" class="btn btn-outline alert-filter-btn" data-filter="Pending" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Pending</button>
+                                <button type="button" class="btn btn-outline alert-filter-btn" data-filter="Completed" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Completed</button>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    {% if role != 'municipal' %}
+                    <div id="notifications-box" style="display: none; margin-bottom: 1.25rem; padding: 1rem; border-radius: 12px; border: 1px solid rgba(16,185,129,0.35); background: rgba(16,185,129,0.08);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+                            <strong style="color: #34d399; font-size: 0.92rem;"><i class="fas fa-check-double"></i> Cleanup Notifications ("After" Proof)</strong>
+                            <button type="button" id="mark-notif-read-btn" style="background: none; border: none; color: var(--text-muted); font-size: 0.78rem; cursor: pointer; text-decoration: underline;">Mark all read</button>
+                        </div>
+                        <div id="notifications-list" style="display: grid; gap: 0.65rem;"></div>
+                    </div>
+                    {% endif %}
+
+                    <div id="alerts-list" style="display: grid; gap: 1rem;">
+                        <p class="text-muted" style="text-align: center; padding: 1.25rem;">Loading alerts...</p>
+                    </div>
+
+                    {% if role == 'municipal' %}
+                    <div id="employee-admin-panel" style="margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                            <strong style="font-size: 0.95rem; color: var(--secondary);"><i class="fas fa-id-badge"></i> Official Municipal Worker IDs (Admin Only)</strong>
+                            <button type="button" id="toggle-employee-form" class="btn btn-outline" style="padding: 0.3rem 0.7rem; font-size: 0.78rem;">+ Add Worker ID</button>
+                        </div>
+                        <form id="employee-create-form" style="display: none; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.6rem; margin-bottom: 0.85rem;">
+                            <input type="text" id="new-emp-id" class="form-control" placeholder="Employee ID (e.g. EMP-1002)" required style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+                            <input type="text" id="new-emp-name" class="form-control" placeholder="Worker Username" required style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+                            <input type="password" id="new-emp-pass" class="form-control" placeholder="Initial Password" required style="padding: 0.55rem 0.75rem; font-size: 0.85rem;">
+                            <button type="submit" class="btn btn-primary" style="padding: 0.55rem 0.9rem; font-size: 0.85rem;">Create Worker</button>
+                        </form>
+                        <p id="employee-admin-msg" style="display: none; font-size: 0.82rem; margin-bottom: 0.5rem;"></p>
+                        <div id="employee-list" style="display: flex; flex-wrap: wrap; gap: 0.5rem;"></div>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if role == 'municipal' %}
+                <!-- Geofenced Live-Camera Completion Modal -->
+                <div id="worker-complete-modal" class="modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(8px); z-index: 1050; align-items: center; justify-content: center;">
+                    <div class="dashboard-card" style="width: 480px; max-width: 94vw; padding: 1.75rem; position: relative;">
+                        <i class="fas fa-times" id="close-worker-modal" style="position: absolute; top: 1.25rem; right: 1.25rem; cursor: pointer; color: var(--text-muted);"></i>
+                        <h3 style="margin-bottom: 0.35rem;"><i class="fas fa-camera" style="color: var(--secondary); margin-right: 0.4rem;"></i> Verify Site Cleanup</h3>
+                        <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">Must be within <strong>20m</strong> of the reported GPS pin with a live "After" photo.</p>
+                        <div id="worker-geofence-status" style="padding: 0.6rem 0.85rem; border-radius: 10px; font-size: 0.85rem; margin-bottom: 0.9rem; background: rgba(0,240,255,0.1); color: var(--primary);">
+                            <i class="fas fa-location-crosshairs"></i> Checking 20m GPS geofence...
+                        </div>
+                        <div style="border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #000; margin-bottom: 1rem;">
+                            <video id="worker-video" autoplay playsinline style="width: 100%; max-height: 260px; object-fit: cover; display: block;"></video>
+                        </div>
+                        <canvas id="worker-canvas" style="display: none;"></canvas>
+                        <p id="worker-complete-error" style="display: none; color: #f87171; font-size: 0.85rem; margin-bottom: 0.75rem;"></p>
+                        <button type="button" id="worker-snap-complete-btn" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                            <i class="fas fa-check-circle"></i> Snap Live "After" Photo &amp; Mark Completed
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Dashboard / Analytics Section -->
+        <section id="dashboard" class="section" {% if role == 'municipal' %}style="padding-top: 2rem;"{% endif %}>
+            <div class="container">
+                <div style="margin-bottom: 2.5rem;">
+                    <h2>{% if role == 'municipal' %}Municipal Operations Analytics{% else %}Sustainability Dashboard{% endif %}</h2>
+                    <p class="text-muted">{% if role == 'municipal' %}City-wide civic alert volume, SLA compliance, and reported road-waste breakdown.{% else %}Real-time environmental impact and waste composition analytics.{% endif %}</p>
+                </div>
+
+                {% if role == 'municipal' %}
+                <div class="metric-grid">
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: var(--primary-light); color: var(--primary);"><i class="fas fa-bell"></i></div>
+                        <div class="metric-info">
+                            <h4>Total Civic Alerts</h4>
+                            <p id="muni-metric-total">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(245,158,11,0.18); color: #fbbf24;"><i class="fas fa-hourglass-half"></i></div>
+                        <div class="metric-info">
+                            <h4>Pending Pickups</h4>
+                            <p id="muni-metric-pending">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(239,68,68,0.2); color: #f87171;"><i class="fas fa-triangle-exclamation"></i></div>
+                        <div class="metric-info">
+                            <h4>Overdue / Escalated</h4>
+                            <p id="muni-metric-escalated">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(16,185,129,0.18); color: #34d399;"><i class="fas fa-check-circle"></i></div>
+                        <div class="metric-info">
+                            <h4>Completed Cleanups</h4>
+                            <p id="muni-metric-completed">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(249,115,22,0.2); color: #fb923c;"><i class="fas fa-bolt"></i></div>
+                        <div class="metric-info">
+                            <h4>Critical / High</h4>
+                            <p id="muni-metric-critical">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(168,85,247,0.18); color: #c084fc;"><i class="fas fa-layer-group"></i></div>
+                        <div class="metric-info">
+                            <h4>Citizen Reports Merged</h4>
+                            <p id="muni-metric-merged">0</p>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="metric-grid">
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: var(--primary-light); color: var(--primary);"><i class="fas fa-recycle"></i></div>
+                        <div class="metric-info">
+                            <h4>Total Scans</h4>
+                            <p id="metric-total">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: #e0f2fe; color: #0369a1;"><i class="fas fa-bottle-water"></i></div>
+                        <div class="metric-info">
+                            <h4>Plastic</h4>
+                            <p id="metric-plastic">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: #fef3c7; color: #b45309;"><i class="fas fa-file-alt"></i></div>
+                        <div class="metric-info">
+                            <h4>Paper</h4>
+                            <p id="metric-paper">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(234,179,8,0.18); color: #eab308;"><i class="fas fa-box"></i></div>
+                        <div class="metric-info">
+                            <h4>Cardboard</h4>
+                            <p id="metric-cardboard">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: #fce7f3; color: #be185d;"><i class="fas fa-cog"></i></div>
+                        <div class="metric-info">
+                            <h4>Metal</h4>
+                            <p id="metric-metal">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(56,189,248,0.18); color: #38bdf8;"><i class="fas fa-wine-bottle"></i></div>
+                        <div class="metric-info">
+                            <h4>Glass</h4>
+                            <p id="metric-glass">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(16,185,129,0.18); color: #10b981;"><i class="fas fa-leaf"></i></div>
+                        <div class="metric-info">
+                            <h4>Organic</h4>
+                            <p id="metric-organic">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(217,119,6,0.2); color: #d97706;"><i class="fas fa-tree"></i></div>
+                        <div class="metric-info">
+                            <h4>Wood</h4>
+                            <p id="metric-wood">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(168,85,247,0.18); color: #a855f7;"><i class="fas fa-microchip"></i></div>
+                        <div class="metric-info">
+                            <h4>E-Waste</h4>
+                            <p id="metric-ewaste">0</p>
+                        </div>
+                    </div>
+                    <div class="metric-card animate-up">
+                        <div class="metric-icon" style="background: rgba(244,114,182,0.18); color: #f472b6;"><i class="fas fa-shirt"></i></div>
+                        <div class="metric-info">
+                            <h4>Textile</h4>
+                            <p id="metric-textile">0</p>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="chart-grid animate-up">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>{% if role == 'municipal' %}Reported Road Waste Breakdown{% else %}Waste Composition{% endif %}</h3>
+                            <i class="fas fa-ellipsis-v text-muted"></i>
+                        </div>
+                        <canvas id="compositionChart" height="200"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3>{% if role == 'municipal' %}Civic Alerts Received (7 Days){% else %}Recycling Trend (7 Days){% endif %}</h3>
+                            <i class="fas fa-ellipsis-v text-muted"></i>
+                        </div>
+                        <canvas id="trendChart" height="200"></canvas>
+                    </div>
+                </div>
+
+                {% if role != 'municipal' %}
+                <div class="data-table-container animate-up">
+                    <div class="chart-header">
+                        <h3>Recent Segregation Logs</h3>
+                        <div class="search-bar" style="width: 250px; margin-bottom: 0; background: var(--background);">
+                            <i class="fas fa-filter" style="color: var(--text-muted); font-size: 0.8rem;"></i>
+                            <input type="text" placeholder="Filter logs..." style="font-size: 0.8rem; background: transparent;">
+                        </div>
+                    </div>
+                    <table id="history-table">
+                        <thead>
+                            <tr>
+                                <th># ID</th>
+                                <th>Location</th>
+                                <th>Type</th>
+                                <th>Confidence</th>
+                                <th>Timestamp</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-body">
+                            <!-- Real logs will be injected here -->
+                        </tbody>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- Login / Sign Up Modal -->
+        <div id="login-modal" class="modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); z-index: 1000; align-items: center; justify-content: center;">
+            <div class="dashboard-card" style="width: 440px; max-width: 92vw; padding: 2.25rem; position: relative;">
+                <i class="fas fa-times" id="close-login" style="position: absolute; top: 1.5rem; right: 1.5rem; cursor: pointer; color: var(--text-muted);"></i>
+                <h2 style="margin-bottom: 1.25rem; text-align: center;">Portal Access</h2>
+
+                <!-- Account Role Selector -->
+                <input type="hidden" id="auth-role" value="citizen">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1.25rem;">
+                    <button type="button" id="role-citizen" onclick="selectAuthRole('citizen')" style="padding: 0.65rem 0.5rem; border-radius: 10px; border: 1px solid var(--primary); background: rgba(0,240,255,0.12); color: var(--primary); font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+                        <i class="fas fa-user"></i> Normal Citizen
+                    </button>
+                    <button type="button" id="role-municipal" onclick="selectAuthRole('municipal')" style="padding: 0.65rem 0.5rem; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer;">
+                        <i class="fas fa-city"></i> Municipal Corp
+                    </button>
+                </div>
+
+                <!-- One-Tap Biometric Login (shown when this device has an enrolled key) -->
+                <div id="biometric-login-box" style="display: none; margin-bottom: 1.25rem; padding: 0.9rem; border-radius: 12px; border: 1px solid rgba(16,185,129,0.4); background: rgba(16,185,129,0.1); text-align: center;">
+                    <div id="biometric-saved-label" style="font-size: 0.82rem; color: #34d399; margin-bottom: 0.55rem; font-weight: 600;"></div>
+                    <button type="button" id="do-biometric-login" class="btn btn-primary" style="width: 100%; justify-content: center; background: linear-gradient(135deg, #10b981, #059669);">
+                        <i class="fas fa-fingerprint"></i> One-Tap Biometric Login
+                    </button>
+                    <p id="biometric-login-error" style="display: none; margin-top: 0.5rem; font-size: 0.82rem; color: #f87171;"></p>
+                </div>
+
+                <!-- Tabs -->
+                <div style="display: flex; border-bottom: 2px solid var(--border); margin-bottom: 1.5rem;">
+                    <button id="tab-login" onclick="switchAuthTab('login')" style="flex: 1; padding: 0.6rem; border: none; background: none; cursor: pointer; font-weight: 600; color: var(--primary); border-bottom: 2px solid var(--primary); margin-bottom: -2px; font-size: 0.95rem;">Sign In</button>
+                    <button id="tab-signup" onclick="switchAuthTab('signup')" style="flex: 1; padding: 0.6rem; border: none; background: none; cursor: pointer; font-weight: 600; color: var(--text-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; font-size: 0.95rem;">Sign Up</button>
+                </div>
+
+                <div id="municipal-no-signup-note" style="display: none; margin-bottom: 1rem; padding: 0.6rem 0.75rem; border-radius: 8px; background: rgba(16,185,129,0.1); color: #34d399; font-size: 0.8rem;">
+                    <i class="fas fa-id-badge"></i> Municipal accounts cannot self-register. Sign in with your Admin-issued Employee ID (e.g. <code>EMP-1001</code>).
+                </div>
+
+                <!-- Sign In Form -->
+                <form id="form-login">
+                    <div style="margin-bottom: 1rem;">
+                        <label id="login-user-label" style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">Username</label>
+                        <input type="text" id="login-user" class="form-control" placeholder="Enter username" required>
+                    </div>
+                    <div style="margin-bottom: 2rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">Password</label>
+                        <input type="password" id="login-pass" class="form-control" placeholder="Enter password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="do-login" style="width: 100%; justify-content: center;"><i class="fas fa-sign-in-alt"></i> Sign In</button>
+                    <p id="login-error" style="text-align: center; margin-top: 0.75rem; font-size: 0.85rem; color: #f87171; display: none;"></p>
+                    <p style="text-align: center; margin-top: 1rem; font-size: 0.8rem; color: var(--text-muted);">
+                        Citizen: <code style="color: var(--primary);">admin</code> / <code style="color: var(--primary);">password</code> &nbsp;|&nbsp;
+                        Municipal: <code style="color: var(--secondary);">EMP-1001</code> / <code style="color: var(--secondary);">password</code>
+                    </p>
+                </form>
+
+                <!-- Sign Up Form -->
+                <form id="form-signup" style="display: none;">
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">New Username</label>
+                        <input type="text" id="signup-user" class="form-control" placeholder="Choose a username" required>
+                    </div>
+                    <div style="margin-bottom: 1rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">Password</label>
+                        <input type="password" id="signup-pass" class="form-control" placeholder="Create a password" required>
+                    </div>
+                    <div style="margin-bottom: 2rem;">
+                        <label style="display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">Confirm Password</label>
+                        <input type="password" id="signup-confirm" class="form-control" placeholder="Confirm your password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary" id="do-signup" style="width: 100%; justify-content: center;"><i class="fas fa-user-plus"></i> Create Account</button>
+                    <p id="signup-msg" style="text-align: center; margin-top: 0.75rem; font-size: 0.85rem; color: #f87171; display: none;"></p>
+                </form>
+            </div>
+        </div>
+
+        <!-- Biometric Enrollment Prompt Modal (shown after first password login) -->
+        <div id="biometric-prompt-modal" class="modal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(8px); z-index: 1060; align-items: center; justify-content: center;">
+            <div class="dashboard-card" style="width: 420px; max-width: 92vw; padding: 2rem; text-align: center; position: relative;">
+                <i class="fas fa-fingerprint" style="font-size: 3rem; color: #34d399; margin-bottom: 1rem;"></i>
+                <h3 style="margin-bottom: 0.5rem;">Enable Biometric Login?</h3>
+                <p id="biometric-prompt-desc" class="text-muted" style="font-size: 0.9rem; line-height: 1.5; margin-bottom: 1.25rem;">
+                    Save your encrypted session token and use Fingerprint / Face Recognition for instant one-tap login next time.
+                </p>
+                <p id="biometric-prompt-error" style="display: none; color: #f87171; font-size: 0.83rem; margin-bottom: 0.85rem;"></p>
+                <div style="display: flex; gap: 0.75rem; justify-content: center;">
+                    <button type="button" id="confirm-enable-biometric" class="btn btn-primary" style="flex: 1; justify-content: center;">
+                        <i class="fas fa-fingerprint"></i> Enable Now
+                    </button>
+                    <button type="button" id="skip-enable-biometric" class="btn btn-outline" style="flex: 1; justify-content: center;">
+                        Later
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="container" style="padding: 4rem 0; border-top: 1px solid var(--border); text-align: center;">
+            <div class="logo" style="justify-content: center; margin-bottom: 1.5rem;">
+                <i class="fas fa-leaf"></i> EcoSort AI
+            </div>
+            <p class="text-muted">&copy; 2026 EcoSort AI. Driving global sustainability with precision intelligence.</p>
+        </footer>
+    </div>
+
+    <!-- Camera Preview (hidden by default, shown inside classifier on capture) -->
+    <div id="camera-container" style="display:none; margin-top: 1.5rem; border-radius: 16px; overflow: hidden; border: 1px solid var(--border);">
+        <video id="video" autoplay playsinline style="width: 100%; border-radius: 16px; display: block;"></video>
+    </div>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <script src="{{ url_for('static', filename='js/bg-animation.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/scroll-anim.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <script>
+        // Initialize Charts with real-time data
+        let compositionChart, trendChart;
+
+        async function loadDashboardStats() {
+            try {
+                const res = await fetch('/api/stats');
+                const stats = await res.json();
+
+                // Update metric cards dynamically (Municipal vs Citizen)
+                if (stats.mode === 'municipal') {
+                    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val || 0; };
+                    setTxt('muni-metric-total', stats.total_scans);
+                    setTxt('muni-metric-pending', stats.pending_count);
+                    setTxt('muni-metric-escalated', stats.escalated_count);
+                    setTxt('muni-metric-completed', stats.completed_count);
+                    setTxt('muni-metric-critical', stats.critical_high_count);
+                    setTxt('muni-metric-merged', stats.merged_reports_total);
+                } else {
+                    const totalEl = document.getElementById('metric-total');
+                    if (totalEl) totalEl.innerText = stats.total_scans;
+                    const metricMap = {
+                        'Plastic': 'metric-plastic',
+                        'Paper': 'metric-paper',
+                        'Cardboard': 'metric-cardboard',
+                        'Metal': 'metric-metal',
+                        'Glass': 'metric-glass',
+                        'Organic': 'metric-organic',
+                        'Wood': 'metric-wood',
+                        'E-Waste': 'metric-ewaste',
+                        'Textile': 'metric-textile'
+                    };
+                    (stats.composition_labels || []).forEach((label, idx) => {
+                        const el = document.getElementById(metricMap[label]);
+                        if (el) el.innerText = stats.composition[idx] || 0;
+                    });
+                }
+
+                // Composition donut chart
+                const compData = stats.composition;
+                const compLabels = stats.composition_labels;
+
+                if (compositionChart) { compositionChart.destroy(); }
+                const ctxComposition = document.getElementById('compositionChart').getContext('2d');
+                compositionChart = new Chart(ctxComposition, {
+                    type: 'doughnut',
+                    data: {
+                        labels: compLabels,
+                        datasets: [{
+                            data: compData,
+                            backgroundColor: [
+                                '#00f0ff', '#ffd700', '#eab308', '#be185d', '#38bdf8',
+                                '#10b981', '#d97706', '#a855f7', '#f472b6'
+                            ],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        plugins: { 
+                            legend: { position: 'bottom' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        const value = context.parsed;
+                                        let total = 0;
+                                        const dataset = context.chart.data.datasets[0];
+                                        dataset.data.forEach(dataPoint => { total += dataPoint; });
+                                        
+                                        const percentage = total > 0 ? Math.round((value / total) * 100) + '%' : '0%';
+                                        return label + percentage + ' (' + value + ' items)';
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '70%'
+                    }
+                });
+
+                // Trend line chart
+                if (trendChart) { trendChart.destroy(); }
+                const ctxTrend = document.getElementById('trendChart').getContext('2d');
+                trendChart = new Chart(ctxTrend, {
+                    type: 'line',
+                    data: {
+                        labels: stats.trend_labels,
+                        datasets: [{
+                            label: 'Items Scanned',
+                            data: stats.trend_data,
+                            borderColor: '#00f0ff',
+                            tension: 0.4,
+                            fill: true,
+                            backgroundColor: 'rgba(0, 240, 255, 0.1)'
+                        }]
+                    },
+                    options: {
+                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            } catch (err) {
+                console.error('Dashboard stats error:', err);
+            }
+        }
+
+        // Load on page ready (after deferred Chart.js executes)
+        document.addEventListener('DOMContentLoaded', loadDashboardStats);
+
+        // Smooth scroll for anchors (skip bare '#' hrefs like the login button)
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                const href = this.getAttribute('href');
+                if (!href || href === '#') return;
+                const target = document.querySelector(href);
+                if (!target) return;
+                e.preventDefault();
+                target.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+    </script>
+</body>
+</html>
