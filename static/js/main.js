@@ -1326,9 +1326,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, 15000);
     }
-    requestAnimationFrame(() => initGlobe());
 
-    // -- 3D Globe Animation (Three.js) --
+    // -- 3D Globe Animation (retired in modern UI; guarded safely if container is absent) --
     function initGlobe() {
         const container = document.getElementById('globe-3d');
         if (!container || typeof THREE === 'undefined') return;
@@ -1458,7 +1457,7 @@ function selectAuthRole(role) {
         switchAuthTab('login');
     } else {
         citizenBtn.style.borderColor = 'var(--primary)';
-        citizenBtn.style.background = 'rgba(0,240,255,0.12)';
+        citizenBtn.style.background = 'rgba(16,224,155,0.12)';
         citizenBtn.style.color = 'var(--primary)';
         citizenBtn.style.fontWeight = '700';
 

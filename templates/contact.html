@@ -9,18 +9,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=4) }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-    <script src="{{ url_for('static', filename='js/three-bg.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/bg-animation.js') }}" defer></script>
     <style>
         .form-group { margin-bottom: 1.5rem; text-align: left; }
         .form-group label { display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-weight: 600; font-size: 0.9rem; }
         .form-control {
             width: 100%;
             padding: 0.85rem 1rem;
-            background: var(--background);
+            background: rgba(255,255,255,0.04);
             border: 1px solid var(--border);
             border-radius: 10px;
             color: var(--text);
@@ -29,20 +26,12 @@
             font-size: 0.95rem;
             transition: border-color 0.2s, box-shadow 0.2s;
         }
-        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16,185,129,0.1); }
+        .form-control:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(16,224,155,0.12); }
     </style>
 </head>
 <body>
-    <!-- Premium Animated Background -->
-    <div class="bg-container">
-        <div class="blob-container">
-            <div class="blob blob-1"></div>
-            <div class="blob blob-2"></div>
-            <div class="blob blob-3"></div>
-            <div class="blob blob-4"></div>
-        </div>
-        <canvas id="bg-canvas"></canvas>
-    </div>
+    <!-- Clean Static Modern Ambient Background -->
+    <div class="bg-container" aria-hidden="true"></div>
 
     <div class="layout">
         <!-- Navigation -->
@@ -56,8 +45,8 @@
                 <a href="/about">About</a>
                 <a href="/contact">Contact</a>
                 {% if user %}
-                    <span style="color: var(--primary-dark); font-weight: 700; margin: 0 1rem;"><i class="fas fa-user-circle"></i> {{ user }}</span>
-                    <a href="/logout" class="btn-nav" style="background: var(--secondary);">Logout</a>
+                    <span style="color: var(--primary); font-weight: 700; margin: 0 1rem;"><i class="fas fa-user-circle"></i> {{ user }}</span>
+                    <a href="/logout" class="btn-nav">Logout</a>
                 {% else %}
                     <a href="/?login=true" class="btn-nav">Portal Login</a>
                 {% endif %}

@@ -8,17 +8,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v=4) }}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
-    <script src="{{ url_for('static', filename='js/three-bg.js') }}" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 </head>
 <body>
-    <!-- Premium Animated Background -->
-    <div class="bg-container">
-        <canvas id="three-bg-canvas"></canvas>
-    </div>
+    <!-- Clean Static Modern Ambient Background -->
+    <div class="bg-container" aria-hidden="true"></div>
 
     <div class="layout">
         <!-- Navigation -->
@@ -40,7 +36,7 @@
                     <a href="/about">About</a>
                 {% endif %}
                 {% if user %}
-                    <span style="color: var(--primary-dark); font-weight: 700; margin: 0 0.5rem;">
+                    <span style="color: var(--primary); font-weight: 700; margin: 0 0.5rem;">
                         <i class="fas {% if role == 'municipal' %}fa-city{% else %}fa-user-circle{% endif %}"></i>
                         {{ user }}{% if role == 'municipal' and employee_id %} ({{ employee_id }}){% endif %}
                     </span>
@@ -49,14 +45,14 @@
                             <i class="fas fa-shield-check"></i> Trust: {{ trust_score }}
                         </span>
                     {% elif biometric_bound %}
-                        <span title="Bound to Registered Device" style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(0,240,255,0.14); color: var(--primary); font-weight: 700;">
+                        <span title="Bound to Registered Device" style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(16,224,155,0.12); color: var(--primary); font-weight: 700;">
                             <i class="fas fa-mobile-screen-button"></i> Device Bound
                         </span>
                     {% endif %}
                     <button type="button" id="nav-biometric-btn" class="btn btn-outline" style="display: none; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
                         <i class="fas fa-fingerprint"></i> Enable Biometrics
                     </button>
-                    <a href="/logout" class="btn-nav" style="background: var(--secondary);">Logout</a>
+                    <a href="/logout" class="btn-nav">Logout</a>
                 {% else %}
                     <a href="#" class="btn-nav" id="show-login">Portal Login</a>
                 {% endif %}
@@ -70,14 +66,46 @@
                 <div class="category-badge" style="margin-bottom: 1rem;"><i class="fas fa-microchip"></i> AI-Powered Sustainability</div>
                 <h1>Waste Intelligence <br><span style="background: linear-gradient(135deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">for a Circular Economy.</span></h1>
                 <p style="max-width: 520px;">Deploy enterprise-grade waste classification to your facility. EcoSort AI uses deep learning to identify, sort, and provide actionable recycling intelligence in milliseconds.</p>
-                <div style="display: flex; gap: 1rem; margin-top: 2.5rem; flex-wrap: wrap;">
+                <div class="hero-actions" style="display: flex; gap: 1rem; margin-top: 2.25rem; flex-wrap: wrap;">
                     <a href="#classifier" class="btn btn-primary"><i class="fas fa-recycle"></i> Start Scanning</a>
                     <a href="#dashboard" class="btn btn-outline"><i class="fas fa-chart-line"></i> View Analytics</a>
                 </div>
             </div>
-            <div class="hero-visual">
-                <div id="globe-3d"></div>
-            </div>
+            <a href="#classifier" class="hero-preview-card" aria-label="Jump to Live Waste Classifier">
+                <div class="hero-preview-header">
+                    <span>Live Classifier</span>
+                    <span class="hero-preview-status"><span class="hero-preview-dot"></span> Online &bull; 9 Waste Streams</span>
+                </div>
+                <div class="hero-preview-body">
+                    <div class="hero-reticle">
+                        <i class="fas fa-expand"></i>
+                        <span>AI Vision Ready</span>
+                    </div>
+                    <div class="hero-stream-list">
+                        <div class="hero-stream-item">
+                            <div class="hero-stream-meta">
+                                <i class="fas fa-bottle-water" style="color: var(--primary);"></i>
+                                <div>Plastic<small>ONNX + 9-Class AI</small></div>
+                            </div>
+                            <span class="hero-stream-pill" style="background: #3b82f6;"></span>
+                        </div>
+                        <div class="hero-stream-item">
+                            <div class="hero-stream-meta">
+                                <i class="fas fa-hammer" style="color: #38bdf8;"></i>
+                                <div>Metal<small>Instant Bin Guidance</small></div>
+                            </div>
+                            <span class="hero-stream-pill" style="background: #06b6d4;"></span>
+                        </div>
+                        <div class="hero-stream-item">
+                            <div class="hero-stream-meta">
+                                <i class="fas fa-box" style="color: #fbbf24;"></i>
+                                <div>Cardboard<small>Civic GPS Alerts</small></div>
+                            </div>
+                            <span class="hero-stream-pill" style="background: #f59e0b;"></span>
+                        </div>
+                    </div>
+                </div>
+            </a>
         </section>
 
         <!-- Waste Guide Section -->
@@ -216,7 +244,7 @@
                             <input type="file" id="file-input" hidden accept="image/*">
                         </div>
                         {% else %}
-                        <div class="upload-zone" style="background: rgba(0,0,0,0.02); border-style: solid; opacity: 0.8; cursor: pointer;" onclick="document.getElementById('login-modal').style.display='flex';">
+                        <div class="upload-zone" style="border-style: solid; opacity: 0.85; cursor: pointer;" onclick="document.getElementById('login-modal').style.display='flex';">
                             <i class="fas fa-lock" style="font-size: 2.5rem; color: var(--text-muted); margin-bottom: 1.5rem;"></i>
                             <h3>Authentication Required</h3>
                             <p class="text-muted">Please sign in or create an account to activate the AI scanner</p>
@@ -280,7 +308,7 @@
                                                 <i class="fas fa-bullhorn"></i> Report Road / Public Waste (Live Camera + Auto-GPS)
                                             </div>
                                             <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                                <span id="gps-status-pill" style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(0,240,255,0.12); color: var(--primary);">
+                                                <span id="gps-status-pill" style="font-size: 0.78rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: rgba(16,224,155,0.12); color: var(--primary);">
                                                     <i class="fas fa-location-crosshairs"></i> Detecting GPS...
                                                 </span>
                                                 <button type="button" id="refresh-gps-btn" title="Refresh GPS" style="background: none; border: 1px solid var(--border); color: var(--text-muted); border-radius: 6px; padding: 0.18rem 0.45rem; font-size: 0.75rem; cursor: pointer;">
@@ -378,7 +406,7 @@
                         <i class="fas fa-times" id="close-worker-modal" style="position: absolute; top: 1.25rem; right: 1.25rem; cursor: pointer; color: var(--text-muted);"></i>
                         <h3 style="margin-bottom: 0.35rem;"><i class="fas fa-camera" style="color: var(--secondary); margin-right: 0.4rem;"></i> Verify Site Cleanup</h3>
                         <p class="text-muted" style="font-size: 0.85rem; margin-bottom: 1rem;">Must be within <strong>20m</strong> of the reported GPS pin with a live "After" photo.</p>
-                        <div id="worker-geofence-status" style="padding: 0.6rem 0.85rem; border-radius: 10px; font-size: 0.85rem; margin-bottom: 0.9rem; background: rgba(0,240,255,0.1); color: var(--primary);">
+                        <div id="worker-geofence-status" style="padding: 0.6rem 0.85rem; border-radius: 10px; font-size: 0.85rem; margin-bottom: 0.9rem; background: rgba(16,224,155,0.1); color: var(--primary);">
                             <i class="fas fa-location-crosshairs"></i> Checking 20m GPS geofence...
                         </div>
                         <div style="border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #000; margin-bottom: 1rem;">
@@ -579,7 +607,7 @@
                 <!-- Account Role Selector -->
                 <input type="hidden" id="auth-role" value="citizen">
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1.25rem;">
-                    <button type="button" id="role-citizen" onclick="selectAuthRole('citizen')" style="padding: 0.65rem 0.5rem; border-radius: 10px; border: 1px solid var(--primary); background: rgba(0,240,255,0.12); color: var(--primary); font-weight: 700; font-size: 0.85rem; cursor: pointer;">
+                    <button type="button" id="role-citizen" onclick="selectAuthRole('citizen')" style="padding: 0.65rem 0.5rem; border-radius: 10px; border: 1px solid var(--primary); background: rgba(16,224,155,0.12); color: var(--primary); font-weight: 700; font-size: 0.85rem; cursor: pointer;">
                         <i class="fas fa-user"></i> Normal Citizen
                     </button>
                     <button type="button" id="role-municipal" onclick="selectAuthRole('municipal')" style="padding: 0.65rem 0.5rem; border-radius: 10px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; cursor: pointer;">
@@ -679,9 +707,8 @@
     </div>
     <canvas id="canvas" style="display:none;"></canvas>
 
-    <script src="{{ url_for('static', filename='js/bg-animation.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/scroll-anim.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/scroll-anim.js', v=4) }}" defer></script>
+    <script src="{{ url_for('static', filename='js/main.js', v=4) }}" defer></script>
     <script>
         // Initialize Charts with real-time data
         let compositionChart, trendChart;
@@ -733,8 +760,8 @@
                         datasets: [{
                             data: compData,
                             backgroundColor: [
-                                '#00f0ff', '#ffd700', '#eab308', '#be185d', '#38bdf8',
-                                '#10b981', '#d97706', '#a855f7', '#f472b6'
+                                '#10e09b', '#ffd700', '#eab308', '#be185d', '#38bdf8',
+                                '#059669', '#d97706', '#a855f7', '#f472b6'
                             ],
                             borderWidth: 0
                         }]
@@ -774,10 +801,10 @@
                         datasets: [{
                             label: 'Items Scanned',
                             data: stats.trend_data,
-                            borderColor: '#00f0ff',
+                            borderColor: '#10e09b',
                             tension: 0.4,
                             fill: true,
-                            backgroundColor: 'rgba(0, 240, 255, 0.1)'
+                            backgroundColor: 'rgba(16, 224, 155, 0.12)'
                         }]
                     },
                     options: {

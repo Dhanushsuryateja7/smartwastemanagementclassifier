@@ -1,5 +1,7 @@
 Flask==3.0.2
 Flask-SQLAlchemy==3.1.1
+gunicorn
+cryptography
 numpy
 opencv-python-headless
 onnxruntime
